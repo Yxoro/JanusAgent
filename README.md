@@ -3,7 +3,14 @@
 An AI-powered coding assistant that reads your project and writes working code. Powered by Ollama locally.
 
 <img width="1360" height="354" alt="Enregistrement 2026-05-14 115419" src="https://github.com/user-attachments/assets/b0ed9de5-e0c4-439d-8589-31fe0c29cb1b" />
-
+<a href="https://github.com/Yxoro/JanusAgent" target="_blank">
+  <img
+    src="https://img.shields.io/github/stars/Yxoro/JanusAgent?style=flat-square&logo=github&label=GitHub%20Repo&color=181717"
+    alt="JanusAgent Repo"
+    width="280"
+    height="55"
+  />
+</a>
  
 ## Features
 
