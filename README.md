@@ -4,12 +4,6 @@ An AI-powered coding assistant that reads your project and writes working code. 
 
 <img width="726" height="414" alt="Enregistrement 2026-05-14 173030" src="https://github.com/user-attachments/assets/7bc79f65-f776-4a1f-b477-520e798b6308" />
 
-    src="https://img.shields.io/github/stars/Yxoro/JanusAgent?style=flat-square&logo=github&label=GitHub%20Repo&color=181717"
-    alt="JanusAgent Repo"
-    width="280"
-    height="55"
-  />
-</a>
 
 ## Features
 
