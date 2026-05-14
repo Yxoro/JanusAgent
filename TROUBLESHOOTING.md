@@ -1,5 +1,24 @@
 # Troubleshooting Guide
 
+## Install Janus on another PC
+
+Use this command:
+
+```bash
+npm install -g git+https://github.com/Yxoro/JanusAgent.git
+```
+
+Then launch it with:
+
+```bash
+janus
+```
+
+Requirements:
+- Node.js 18 or newer
+- Ollama installed and running
+- At least one model pulled with `ollama pull mistral` or `ollama pull llama3.2:3b`
+
 ## Issue: "Model returned invalid JSON"
 
 This happens when the LLM doesn't follow the JSON format instruction. Some models are weaker at this.

@@ -31,6 +31,20 @@ An AI-powered coding assistant that reads your project and writes working code. 
 
 ## Installation
 
+### Install from GitHub on any PC
+
+```bash
+npm install -g git+https://github.com/Yxoro/JanusAgent.git
+```
+
+Then run:
+
+```bash
+janus
+```
+
+### Local development install
+
 ```bash
 npm install
 ```
@@ -52,9 +66,9 @@ ollama pull mistral         # Alternative
 ### Start Janus
 
 ```bash
+janus
+# or, for local development:
 npm start
-# or
-node index.js
 ```
 
 ### Main Menu

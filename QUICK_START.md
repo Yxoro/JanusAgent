@@ -20,16 +20,13 @@ ollama pull mistral
 ## Step 3: Install Janus
 
 ```bash
-cd c:\Users\ursul\Desktop\yann\cyan\janus\janus
-npm install
+npm install -g git+https://github.com/Yxoro/JanusAgent.git
 ```
 
 ## Step 4: Run Janus
 
 ```bash
-npm start
-# or
-node index.js
+janus
 ```
 
 You should see:
@@ -265,8 +262,7 @@ ollama pull llama3:13b      # 8GB, ~30 sec/task
 ## You're Ready! 🚀
 
 ```bash
-npm start
-# and describe what you want built
+janus
 ```
 
 If stuck, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md) or check system has:

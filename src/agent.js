@@ -3,39 +3,38 @@ import { scan } from './scanner.js';
 import { ask } from './ollama.js';
 import { execute } from './executor.js';
 
-/**
- * Clean and parse JSON response from AI model
- * Attempts to extract and fix common JSON formatting issues
- * @param {string} raw - Raw response from model
- * @returns {Object|null} Parsed JSON or null if invalid
- */
-function parseJsonResponse(raw) {
-  // Try direct parse first
-  try {
-    return JSON.parse(raw);
-  } catch {}
-
-  // Remove markdown code blocks
-  let cleaned = raw
+function stripCodeFences(raw) {
+  return raw
     .replace(/^```json\s*/i, '')
     .replace(/^```\s*/, '')
     .replace(/\s*```$/, '')
     .trim();
+}
 
-  // Try again after cleanup
+/**
+ * Clean and parse JSON response from AI model.
+ * Attempts to extract and fix common JSON formatting issues.
+ * @param {string} raw - Raw response from model
+ * @returns {Object|null} Parsed JSON or null if invalid
+ */
+function parseJsonResponse(raw) {
+  try {
+    return JSON.parse(raw);
+  } catch {}
+
+  const cleaned = stripCodeFences(raw);
+
   try {
     return JSON.parse(cleaned);
   } catch {}
 
-  // Try to extract JSON object with "actions" array
-  const jsonMatch = cleaned.match(/\{[\s\S]*"actions"[\s\S]*\}/);
-  if (jsonMatch) {
+  const actionsJsonMatch = cleaned.match(/\{[\s\S]*"actions"[\s\S]*\}/);
+  if (actionsJsonMatch) {
     try {
-      return JSON.parse(jsonMatch[0]);
+      return JSON.parse(actionsJsonMatch[0]);
     } catch {}
   }
 
-  // Try to extract any JSON object
   const anyJsonMatch = cleaned.match(/\{[\s\S]*\}/);
   if (anyJsonMatch) {
     try {
@@ -46,11 +45,44 @@ function parseJsonResponse(raw) {
   return null;
 }
 
+function isLikelyConversation(task) {
+  return /^(hi|hello|hey|yo|bonjour|salut|help)\b/i.test(task.trim());
+}
+
+async function replyWithChat({ task, model, ollamaUrl, spinner, reason }) {
+  spinner.text = 'Replying...';
+
+  const prompt = `You are Janus, a local coding assistant in an interactive CLI.
+
+Reply directly to the user message below.
+Keep it brief, friendly, and useful.
+Do not use JSON.
+If the user did not ask for code changes, do not invent file actions.
+
+USER MESSAGE:
+${task}`;
+
+  const rawReply = await ask(ollamaUrl, model, prompt);
+  const reply = stripCodeFences(rawReply);
+
+  if (reason) {
+    spinner.warn(reason);
+  } else {
+    spinner.succeed('Reply ready');
+  }
+
+  console.log(chalk.cyan(`\n  ${reply}\n`));
+}
+
 export async function runAgent({ task, instructions, model, ollamaUrl, dryRun, spinner }) {
+  if (isLikelyConversation(task)) {
+    await replyWithChat({ task, model, ollamaUrl, spinner });
+    return;
+  }
+
   spinner.text = 'Scanning project files...';
   const ctx = await scan(process.cwd());
 
-  // Extremely strict prompt to force JSON output
   const prompt = `CRITICAL INSTRUCTION: You MUST respond with ONLY a valid JSON object. NO other text, NO explanations.
 
 You are Janus, an AI coding assistant that writes clean, working code.
@@ -83,71 +115,63 @@ ${task}
 RESPOND NOW WITH ONLY JSON (start with { and end with }):`;
 
   spinner.text = 'Processing with AI...';
-  let raw = await ask(ollamaUrl, model, prompt);
-
-  // Attempt to parse JSON
-  let plan = parseJsonResponse(raw);
+  const raw = await ask(ollamaUrl, model, prompt);
+  const plan = parseJsonResponse(raw);
 
   if (!plan || !plan.actions || !Array.isArray(plan.actions)) {
-    spinner.warn('❌ Model response was not valid JSON');
-    console.log(chalk.dim('\nResponse preview (first 400 chars):'));
-    console.log(chalk.dim(raw.slice(0, 400)));
-    console.log(chalk.yellow('\n📋 Possible solutions:\n'));
-    console.log(chalk.yellow('  1. Try a different model:'));
-    console.log(chalk.dim('     config model llama3.2:3b'));
-    console.log(chalk.yellow('  2. Check if Ollama is running:'));
-    console.log(chalk.dim('     ollama serve'));
-    console.log(chalk.yellow('  3. Pull a better model:'));
-    console.log(chalk.dim('     ollama pull mistral'));
-    console.log(chalk.yellow('  4. Ensure at least 8GB RAM available\\n'));
+    await replyWithChat({
+      task,
+      model,
+      ollamaUrl,
+      spinner,
+      reason: 'Switching to chat mode for a non-action response'
+    });
     return;
   }
 
-  // Validate each action
-  plan.actions = plan.actions.filter((a, idx) => {
-    if (!a.type) {
-      console.log(chalk.yellow(`  ⚠️  Action ${idx + 1}: missing type field`));
+  plan.actions = plan.actions.filter((action, idx) => {
+    if (!action.type) {
+      console.log(chalk.yellow(`  Warning: action ${idx + 1} is missing a type`));
       return false;
     }
-    if (a.type === 'run_command' && a.command?.includes('npm test')) {
-      console.log(chalk.yellow(`  ⚠️  Skipping: npm test (not requested)`));
+    if (action.type === 'run_command' && action.command?.includes('npm test')) {
+      console.log(chalk.yellow('  Warning: skipping npm test because it was not requested'));
       return false;
     }
-    if (a.type === 'write_file' && !a.path) {
-      console.log(chalk.yellow(`  ⚠️  Skipping: write_file without path`));
+    if (action.type === 'write_file' && !action.path) {
+      console.log(chalk.yellow('  Warning: skipping write_file without a path'));
       return false;
     }
-    if (a.type === 'write_file' && !a.content) {
-      console.log(chalk.yellow(`  ⚠️  Skipping: write_file without content`));
+    if (action.type === 'write_file' && typeof action.content !== 'string') {
+      console.log(chalk.yellow('  Warning: skipping write_file without file content'));
       return false;
     }
     return true;
   });
 
   if (plan.actions.length === 0) {
-    console.log(chalk.yellow('  ⚠️  No valid actions to execute.'));
+    console.log(chalk.yellow('  No valid actions to execute.'));
     return;
   }
 
-  spinner.succeed('✅ Plan validated');
-  console.log(chalk.cyan(`\n  📋 ${plan.actions.length} action${plan.actions.length > 1 ? 's' : ''}:\n`));
-  plan.actions.forEach((a, i) => {
-    const icon = a.type === 'write_file' ? '📝' : '⚙️ ';
-    const desc = a.type === 'write_file' ? a.path : a.command;
-    console.log(chalk.dim(`     ${i + 1}. ${icon} ${desc}`));
+  spinner.succeed('Plan validated');
+  console.log(chalk.cyan(`\n  ${plan.actions.length} action${plan.actions.length > 1 ? 's' : ''}:\n`));
+  plan.actions.forEach((action, index) => {
+    const label = action.type === 'write_file' ? action.path : action.command;
+    console.log(chalk.dim(`     ${index + 1}. ${action.type}: ${label}`));
   });
 
   if (dryRun) {
-    console.log(chalk.cyan('\n  🔍 Dry run — no changes made\n'));
+    console.log(chalk.cyan('\n  Dry run: no changes made.\n'));
     return;
   }
 
   console.log();
   const results = await execute(plan.actions, spinner);
-  const ok = results.filter(r => r.ok).length;
-  const fail = results.filter(r => !r.ok).length;
+  const ok = results.filter((result) => result.ok).length;
+  const fail = results.filter((result) => !result.ok).length;
 
-  if (ok > 0) console.log(chalk.green(`\n  ✅ ${ok} action${ok > 1 ? 's' : ''} completed`));
-  if (fail > 0) console.log(chalk.red(`  ❌ ${fail} action${fail > 1 ? 's' : ''} failed`));
+  if (ok > 0) console.log(chalk.green(`\n  ${ok} action${ok > 1 ? 's' : ''} completed`));
+  if (fail > 0) console.log(chalk.red(`  ${fail} action${fail > 1 ? 's' : ''} failed`));
   console.log();
 }

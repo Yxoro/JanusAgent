@@ -1,9 +1,45 @@
 {
   "name": "janus",
   "version": "0.1.0",
+  "description": "Local AI coding assistant powered by Ollama",
   "type": "module",
-  "bin": { "janus": "./index.js" },
-  "scripts": { "start": "node index.js" },
+  "bin": {
+    "janus": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "install:global": "npm install -g ."
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "README.md",
+    "QUICK_START.md",
+    "MODELS.md",
+    "TROUBLESHOOTING.md",
+    "CHANGELOG.md",
+    "SKILLS.md",
+    "FEATURES.md",
+    "janus.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Yxoro/JanusAgent.git"
+  },
+  "homepage": "https://github.com/Yxoro/JanusAgent",
+  "bugs": {
+    "url": "https://github.com/Yxoro/JanusAgent/issues"
+  },
+  "keywords": [
+    "cli",
+    "ollama",
+    "ai",
+    "coding-assistant",
+    "node"
+  ],
   "dependencies": {
     "chalk": "^5.3.0",
     "commander": "^12.1.0",
