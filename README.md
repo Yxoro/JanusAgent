@@ -18,6 +18,9 @@ An AI-powered coding assistant that reads your project and writes working code. 
 
 ## Features
 
+<img width="1551" height="354" alt="Capture d&#39;écran 2026-05-14 114106" src="https://github.com/user-attachments/assets/95d87634-cb22-4a7e-849a-0371dac797e2" />
+
+
 ✅ **Interactive Chat Mode** - Describe tasks naturally  
 ✅ **Skills System** - 20+ pre-defined development tasks  
 ✅ **Code Snippets** - Reusable code patterns  
