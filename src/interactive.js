@@ -3,6 +3,7 @@ import chalk from 'chalk';
 import { spawn } from 'child_process';
 import { runAgent } from './agent.js';
 import { loadConfig, saveConfig } from './config.js';
+import { clearMemory, getMemoryStats, loadMemory as loadSavedMemory } from './memory.js';
 import { listSkills, getSkillsByCategory, searchSkills, getCategories, formatSkills } from './skills.js';
 import { listBoilerplates, listSnippets, getBoilerplate, getSnippet, analyzeProject, generateReport } from './features.js';
 
@@ -44,6 +45,8 @@ export function startInteractive() {
       console.log(chalk.yellow('  skill search <query> ') + 'Search for skills');
       console.log(chalk.yellow('  boilerplate          ') + 'List project boilerplates');
       console.log(chalk.yellow('  snippet              ') + 'List code snippets');
+      console.log(chalk.yellow('  memory               ') + 'Show saved conversation memory');
+      console.log(chalk.yellow('  memory clear         ') + 'Clear saved conversation memory');
       console.log(chalk.yellow('  download <git-url>   ') + 'Clone a Janus repository from Git');
       console.log(chalk.yellow('  analyze              ') + 'Analyze current project');
       console.log(chalk.yellow('  help                 ') + 'Show this help message');
@@ -86,6 +89,30 @@ export function startInteractive() {
         console.log(formatSkills(results));
         console.log();
       }
+      rl.prompt();
+      return;
+    }
+
+    if (t === 'memory') {
+      const messages = loadSavedMemory();
+      const stats = getMemoryStats();
+      console.log(chalk.cyan('\nRecent Memory:\n'));
+      if (messages.length === 0) {
+        console.log(chalk.dim('  No memory saved yet.'));
+      } else {
+        messages.forEach((message, index) => {
+          const prefix = message.role === 'assistant' ? 'assistant' : 'user';
+          console.log(chalk.dim(`  ${index + 1}. ${prefix}: `) + message.content);
+        });
+      }
+      console.log(chalk.dim(`\n  File: ${stats.path}\n`));
+      rl.prompt();
+      return;
+    }
+
+    if (t === 'memory clear') {
+      clearMemory();
+      console.log(chalk.green('\n  Memory cleared.\n'));
       rl.prompt();
       return;
     }

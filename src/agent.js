@@ -2,6 +2,7 @@ import chalk from 'chalk';
 import { scan } from './scanner.js';
 import { ask } from './ollama.js';
 import { execute } from './executor.js';
+import { formatMemory, loadMemory, rememberExchange } from './memory.js';
 
 function stripCodeFences(raw) {
   return raw
@@ -45,12 +46,65 @@ function parseJsonResponse(raw) {
   return null;
 }
 
+function normalizeWriteAction(action) {
+  if (action?.type !== 'write_file') {
+    return action;
+  }
+
+  const content = [
+    action.content,
+    action.fileContent,
+    action.file_content,
+    action.contents,
+    action.code,
+    action.text,
+    action.value,
+  ].find((value) => typeof value === 'string');
+
+  return {
+    ...action,
+    content,
+  };
+}
+
+function normalizePlan(plan) {
+  if (!plan || !Array.isArray(plan.actions)) {
+    return plan;
+  }
+
+  return {
+    ...plan,
+    actions: plan.actions.map(normalizeWriteAction),
+  };
+}
+
 function isLikelyConversation(task) {
   return /^(hi|hello|hey|yo|bonjour|salut|help)\b/i.test(task.trim());
 }
 
+function getMemoryContext() {
+  return formatMemory(loadMemory());
+}
+
+function summarizeActions(actions, results, dryRun) {
+  const labels = actions
+    .slice(0, 4)
+    .map((action) => action.type === 'write_file' ? `write ${action.path}` : `run ${action.command}`)
+    .join(', ');
+  const extra = actions.length > 4 ? ` and ${actions.length - 4} more` : '';
+
+  if (dryRun) {
+    return `Planned ${actions.length} action(s): ${labels}${extra}.`;
+  }
+
+  const ok = results.filter((result) => result.ok).length;
+  const fail = results.filter((result) => !result.ok).length;
+  return `Executed ${actions.length} action(s): ${labels}${extra}. Success: ${ok}. Failed: ${fail}.`;
+}
+
 async function replyWithChat({ task, model, ollamaUrl, spinner, reason }) {
   spinner.text = 'Replying...';
+  const memoryContext = getMemoryContext();
 
   const prompt = `You are Janus, a local coding assistant in an interactive CLI.
 
@@ -58,6 +112,9 @@ Reply directly to the user message below.
 Keep it brief, friendly, and useful.
 Do not use JSON.
 If the user did not ask for code changes, do not invent file actions.
+
+RECENT MEMORY:
+${memoryContext}
 
 USER MESSAGE:
 ${task}`;
@@ -71,6 +128,7 @@ ${task}`;
     spinner.succeed('Reply ready');
   }
 
+  rememberExchange(task, reply);
   console.log(chalk.cyan(`\n  ${reply}\n`));
 }
 
@@ -82,10 +140,14 @@ export async function runAgent({ task, instructions, model, ollamaUrl, dryRun, s
 
   spinner.text = 'Scanning project files...';
   const ctx = await scan(process.cwd());
+  const memoryContext = getMemoryContext();
 
   const prompt = `CRITICAL INSTRUCTION: You MUST respond with ONLY a valid JSON object. NO other text, NO explanations.
 
 You are Janus, an AI coding assistant that writes clean, working code.
+
+RECENT MEMORY:
+${memoryContext}
 
 PROJECT FILES:
 ${ctx}
@@ -116,7 +178,7 @@ RESPOND NOW WITH ONLY JSON (start with { and end with }):`;
 
   spinner.text = 'Processing with AI...';
   const raw = await ask(ollamaUrl, model, prompt);
-  const plan = parseJsonResponse(raw);
+  const plan = normalizePlan(parseJsonResponse(raw));
 
   if (!plan || !plan.actions || !Array.isArray(plan.actions)) {
     await replyWithChat({
@@ -144,12 +206,14 @@ RESPOND NOW WITH ONLY JSON (start with { and end with }):`;
     }
     if (action.type === 'write_file' && typeof action.content !== 'string') {
       console.log(chalk.yellow('  Warning: skipping write_file without file content'));
+      console.log(chalk.dim(`    Raw action keys: ${Object.keys(action).join(', ') || '(none)'}`));
       return false;
     }
     return true;
   });
 
   if (plan.actions.length === 0) {
+    rememberExchange(task, 'No valid actions were generated.');
     console.log(chalk.yellow('  No valid actions to execute.'));
     return;
   }
@@ -162,6 +226,7 @@ RESPOND NOW WITH ONLY JSON (start with { and end with }):`;
   });
 
   if (dryRun) {
+    rememberExchange(task, summarizeActions(plan.actions, [], true));
     console.log(chalk.cyan('\n  Dry run: no changes made.\n'));
     return;
   }
@@ -170,6 +235,7 @@ RESPOND NOW WITH ONLY JSON (start with { and end with }):`;
   const results = await execute(plan.actions, spinner);
   const ok = results.filter((result) => result.ok).length;
   const fail = results.filter((result) => !result.ok).length;
+  rememberExchange(task, summarizeActions(plan.actions, results, false));
 
   if (ok > 0) console.log(chalk.green(`\n  ${ok} action${ok > 1 ? 's' : ''} completed`));
   if (fail > 0) console.log(chalk.red(`  ${fail} action${fail > 1 ? 's' : ''} failed`));

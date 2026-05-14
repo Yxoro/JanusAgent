@@ -1,5 +1,19 @@
 # Changelog - Janus Updates
 
+## Unreleased
+
+### Added
+
+- Persistent prompt memory stored in `~/.janus-memory.json`
+- `memory` command to inspect saved exchanges
+- `memory clear` command to reset saved exchanges
+- Banner status showing whether memory is available
+
+### Changed
+
+- Agent prompts now include recent saved context between prompts
+- `write_file` actions accept alternate content keys such as `code`, `text`, and `file_content`
+
 ## Version 2.0.0 - Skills & Features Release 🚀
 
 ### Major Features

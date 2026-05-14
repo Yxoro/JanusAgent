@@ -11,10 +11,8 @@ An AI-powered coding assistant that reads your project and writes working code. 
     height="55"
   />
 </a>
- 
+
 ## Features
-
-
 
 ✅ **Interactive Chat Mode** - Describe tasks naturally  
 ✅ **Skills System** - 20+ pre-defined development tasks  
@@ -22,10 +20,12 @@ An AI-powered coding assistant that reads your project and writes working code. 
 ✅ **Project Templates** - Boilerplate starter projects  
 ✅ **Project Analysis** - Automatic health checking  
 ✅ **Model Switching** - Change LLM models on the fly  
+✅ **Prompt Memory** - Remembers recent exchanges between prompts  
 ✅ **File Scanning** - Automatic project context collection  
 ✅ **Safe Execution** - Validates actions before running  
 ✅ **Error Handling** - Clear messages when things go wrong  
 ✅ **JSON Planning** - Structured action output from AI  
+✅ **Flexible Action Parsing** - Accepts `content`, `code`, `text`, and similar keys  
 
 ## Installation
 
@@ -79,11 +79,13 @@ npm start
 
 Once in prompt mode:
 
-```
+```text
 🪞 > Add error handling to config.js
 🪞 > config model mistral      # Switch model
 🪞 > config url http://example:11434
 🪞 > config                    # Show current settings
+🪞 > memory                    # Show saved recent memory
+🪞 > memory clear              # Clear saved memory
 🪞 > skills                    # Browse 20+ skills
 🪞 > skill search auth         # Find skills
 🪞 > boilerplate               # Show project templates
@@ -92,6 +94,15 @@ Once in prompt mode:
 🪞 > help                      # Show all commands
 🪞 > exit                      # Quit
 ```
+
+## Memory
+
+Janus keeps a small persistent memory of recent user and assistant messages between prompts.
+
+- Memory is stored in `~/.janus-memory.json`
+- Only the latest recent exchanges are kept
+- Use `memory` to inspect saved entries
+- Use `memory clear` to reset the saved memory
 
 ## What's New in v2.0
 
@@ -147,9 +158,10 @@ Change via CLI:
 ## How It Works
 
 1. **Scan** - Indexes all project files (up to 50, 80 lines each)
-2. **Think** - Sends project context + task to LLM
-3. **Plan** - LLM returns JSON with file writes and commands
-4. **Execute** - Writes files and runs commands (with confirmation)
+2. **Remember** - Reuses recent saved context between prompts
+3. **Think** - Sends project context + memory + task to the LLM
+4. **Plan** - LLM returns JSON with file writes and commands
+5. **Execute** - Writes files and runs commands (with confirmation)
 
 ## Documentation
 
@@ -162,22 +174,24 @@ Change via CLI:
 
 ## Project Structure
 
-```
+```text
 janus/
   ├── index.js                 # CLI entry point
   ├── package.json
   ├── janus.md                 # Development guidelines
-  ├── README.md               # This file
+  ├── README.md                # This file
   └── src/
-      ├── agent.js            # Main orchestration
-      ├── banner.js           # Startup display
-      ├── builder.js          # (Reserved)
-      ├── config.js           # Settings management
-      ├── executor.js         # File & command execution
-      ├── interactive.js      # Interactive prompt loop
-      ├── ollama.js           # LLM API client
-      ├── planner.js          # Plan generation
-      └── scanner.js          # Project file indexing
+      ├── agent.js             # Main orchestration
+      ├── banner.js            # Startup display
+      ├── builder.js           # (Reserved)
+      ├── config.js            # Settings management
+      ├── executor.js          # File & command execution
+      ├── interactive.js       # Interactive prompt loop
+      ├── memory.js            # Persistent prompt memory
+      ├── ollama.js            # LLM API client
+      ├── planner.js           # Plan generation
+      ├── scanner.js           # Project file indexing
+      └── skills.js            # Skills system
 ```
 
 ## Development
@@ -192,6 +206,7 @@ janus/
 ### Key Functions
 
 - `loadConfig()` / `saveConfig()` - Persist user settings
+- `loadMemory()` / `rememberExchange()` - Persist recent prompt memory
 - `scan(root)` - Collect project context
 - `ask(url, model, prompt)` - Call Ollama API
 - `execute(actions, spinner)` - Run file/command actions
@@ -211,6 +226,8 @@ janus/
 ✅ **Improved error messages** - Clear troubleshooting guidance  
 ✅ **Better code quality** - JSDoc, consistent style, better naming  
 ✅ **Fixed prompt injection** - Enhanced AI instructions and rules  
+✅ **Persistent prompt memory added** - Recent exchanges are reused between prompts  
+✅ **Weak-model action parsing improved** - Alternate content keys are now accepted  
 
 ## Future Ideas
 
