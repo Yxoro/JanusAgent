@@ -2,23 +2,11 @@
 
 An AI-powered coding assistant that reads your project and writes working code. Powered by Ollama locally.
 
-```
-  ╭──────────────────────────────────────────────╮
-        ####    ##     ###  ##  ##  ###   ## ##
-        ##      ##      ## ##  ##   ##  ##   ##
-        ##    ## ##    # ## #  ##   ##  ####
-        ##    ##  ##   ## ##   ##   ##   #####
-    ##  ##    ## ###   ##  ##  ##   ##      ###
-    ##  ##    ##  ##   ##  ##  ##   ##  ##   ##
-     ## #    ###  ##  ###  ##   ## ##    ## ##
-  │   🪞  J A N U S                              │
-  │   The two-faced coding robot. Reads code. Writes code.  │
-  ╰──────────────────────────────────────────────╯
-```
+<img width="1360" height="354" alt="Enregistrement 2026-05-14 115419" src="https://github.com/user-attachments/assets/b0ed9de5-e0c4-439d-8589-31fe0c29cb1b" />
 
+ 
 ## Features
 
-<img width="1551" height="354" alt="Capture d&#39;écran 2026-05-14 114106" src="https://github.com/user-attachments/assets/95d87634-cb22-4a7e-849a-0371dac797e2" />
 
 
 ✅ **Interactive Chat Mode** - Describe tasks naturally  
